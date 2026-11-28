@@ -8,6 +8,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY --from=kubectl /bin/kubectl /usr/local/bin/kubectl
 WORKDIR /app
-COPY . /app/scripts/
+COPY . /app/scripts/setup/
 
-CMD ["python", "scripts/setup_k8s.py"]
+CMD ["python", "scripts/setup/setup.py"]

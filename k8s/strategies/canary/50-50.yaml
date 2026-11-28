@@ -1,0 +1,20 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: fileserver
+  namespace: fileserver
+spec:
+  parentRefs:
+    - name: fileserver
+      sectionName: http
+  rules:
+    - backendRefs:
+        - name: fileserver-blue
+          port: 80
+          weight: 50
+        - name: fileserver-green
+          port: 80
+          weight: 50
+      timeouts:
+        request: 660s
+        backendRequest: 660s

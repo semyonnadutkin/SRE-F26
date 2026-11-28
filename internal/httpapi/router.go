@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/minio/minio-go/v7"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/semyonnadutkin/SRE-F26/internal/buildinfo"
 	"github.com/semyonnadutkin/SRE-F26/internal/config"
 )
 
@@ -49,7 +49,6 @@ func NewHandler(api *API) http.Handler {
 	mux.HandleFunc("GET /readyz", api.ready)
 	mux.HandleFunc("POST /api/auth/register", api.register)
 	mux.HandleFunc("POST /api/auth/login", api.login)
-	mux.Handle("GET /metrics", promhttp.Handler())
 	mux.Handle("POST /api/auth/logout", api.requireUser(api.logout))
 	mux.Handle("GET /api/me", api.requireUser(api.me))
 	mux.Handle("GET /api/files", api.requireUser(api.listFiles))
@@ -96,7 +95,10 @@ func NewHandler(api *API) http.Handler {
 }
 
 func health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"health": "ok"})
+	writeJSON(w, http.StatusOK, map[string]string{
+		"health":  "ok",
+		"version": buildinfo.Version,
+	})
 }
 
 func (a *API) ready(w http.ResponseWriter, r *http.Request) {

@@ -14,7 +14,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import HTTPCookieProcessor, build_opener
 
-from prober.main import PUBLIC_PATHS, ProbeError, Prober, target_url
+from main import PUBLIC_PATHS, ProbeError, Prober, target_url
 
 
 class ProberTest(unittest.TestCase):
@@ -43,8 +43,6 @@ class ProberTest(unittest.TestCase):
                     status = 403
                 elif path.endswith("prober-missing"):
                     status = 404
-                elif path == "/metrics":
-                    status = 403  # Ingress intentionally blocks external scraping.
                 elif path in PUBLIC_PATHS:
                     pass
                 elif path in ("/api/auth/register", "/api/auth/login"):
@@ -134,7 +132,7 @@ class ProberTest(unittest.TestCase):
         self.assertEqual(self.uploads, [(8 * 1024 * 1024, prober.digest)])
 
     def test_cli_modes_and_shutdown_signals_clean_up_files(self):
-        script = os.environ.get('PROBER_SCRIPT', str(Path(__file__).parent / 'prober/main.py'))
+        script = os.environ.get('PROBER_SCRIPT', str(Path(__file__).parent / 'main.py'))
         for mode in ('normal', 'stress'):
             for sig in (signal.SIGINT, signal.SIGTERM):
                 with self.subTest(mode=mode, signal=sig.name):

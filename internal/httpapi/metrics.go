@@ -8,6 +8,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
+	"github.com/semyonnadutkin/SRE-F26/internal/buildinfo"
 )
 
 type metricsResponseWriter struct {
@@ -48,17 +49,30 @@ func (w *metricsResponseWriter) Unwrap() http.ResponseWriter {
 }
 
 var (
-	uploadedBytesTotal = promauto.NewCounter(prometheus.CounterOpts{
+	appMetrics = promauto.With(prometheus.WrapRegistererWith(
+		prometheus.Labels{"version": buildinfo.Version},
+		prometheus.DefaultRegisterer,
+	))
+
+	buildInfo = appMetrics.NewGaugeFunc(
+		prometheus.GaugeOpts{
+			Name: "fileserver_build_info",
+			Help: "FileServer build information.",
+		},
+		func() float64 { return 1 },
+	)
+
+	uploadedBytesTotal = appMetrics.NewCounter(prometheus.CounterOpts{
 		Name: "fileserver_uploaded_bytes_total",
 		Help: "Total bytes stored by successful uploads after committing file metadata",
 	})
 
-	downloadedBytesTotal = promauto.NewCounter(prometheus.CounterOpts{
+	downloadedBytesTotal = appMetrics.NewCounter(prometheus.CounterOpts{
 		Name: "fileserver_downloaded_bytes_total",
 		Help: "Total file bytes accepted by the HTTP ResponseWriter for GET downloads, including partial downloads",
 	})
 
-	operationsTotal = promauto.NewCounterVec(
+	operationsTotal = appMetrics.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "fileserver_operations_total",
 			Help: "Total number of completed operation attempts.",
@@ -66,7 +80,7 @@ var (
 		[]string{"operation", "outcome", "status"},
 	)
 
-	operationDuration = promauto.NewHistogramVec(
+	operationDuration = appMetrics.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name: "fileserver_operation_duration_seconds",
 			Help: "Duration of operation requests.",
@@ -78,7 +92,7 @@ var (
 		[]string{"operation", "outcome", "status"},
 	)
 
-	s3Up = promauto.NewGauge(prometheus.GaugeOpts{
+	s3Up = appMetrics.NewGauge(prometheus.GaugeOpts{
 		Name: "fileserver_s3_up",
 		Help: "Whether the configured S3 bucket is reachable.",
 	})

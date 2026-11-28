@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from setup_k8s import Kubectl, main, manifest, new_bundle, setup, setup_telegram, validate_bundle
+from setup import Kubectl, main, manifest, new_bundle, setup, setup_telegram, validate_bundle
 
 
 class FakeCluster:
@@ -45,7 +45,7 @@ class FakeCluster:
 class KubernetesSecretTests(unittest.TestCase):
     def setUp(self):
         self.cluster = FakeCluster()
-        self.transport = patch('setup_k8s.subprocess.run', side_effect=self.cluster.run).start()
+        self.transport = patch('setup.subprocess.run', side_effect=self.cluster.run).start()
         self.addCleanup(patch.stopall)
         self.kubectl = Kubectl('kubectl --context "test cluster"')
 
@@ -178,7 +178,7 @@ class KubernetesSecretTests(unittest.TestCase):
         self.assertEqual(self.cluster.created, [])
 
     def test_main_passes_command_and_runs_both_setups(self):
-        with patch('sys.argv', ['setup_k8s.py', '--kubectl', 'kubectl --context "test cluster"']), \
+        with patch('sys.argv', ['setup.py', '--kubectl', 'kubectl --context "test cluster"']), \
                 patch('builtins.input', side_effect=['token', '-123']), \
                 patch('sys.stdout', new_callable=io.StringIO) as output:
             main()
@@ -187,7 +187,7 @@ class KubernetesSecretTests(unittest.TestCase):
         self.assertNotIn('token', output.getvalue())
 
     def test_telegram_only_does_not_access_service_secrets(self):
-        with patch('sys.argv', ['setup_k8s.py', '--kubectl', 'kubectl --context "test cluster"',
+        with patch('sys.argv', ['setup.py', '--kubectl', 'kubectl --context "test cluster"',
                                 '--only', 'telegram']), \
                 patch('builtins.input', side_effect=['token', '-123']), \
                 patch('sys.stdout', new_callable=io.StringIO):

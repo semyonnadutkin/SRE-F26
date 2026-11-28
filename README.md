@@ -35,7 +35,7 @@
 - Проверяет наличие требуемых компонентов
 - Запускает Minikube с пробросом HTTP-порта для Ingress
 - Собирает Docker-образ и подгружает его в Minikube
-- Вызывает `make k8s-bootstrap` и `make k8s-deploy`
+- Вызывает `make bootstrap` и `make deploy`
 - Генерирует секреты и загружает их в `kubectl`
 
 **Важно:**
@@ -56,18 +56,6 @@ bash scripts/install.sh
 | VMAlert           | `minikube kubectl -- -n observability port-forward svc/vmalert 8880:8880`                                 |
 | Alertmanager      | `minikube kubectl -- -n observability port-forward svc/alertmanager 9093:9093`                            |
 
-### Применение новых манифестов
-
-```bash
-make k8s-deploy
-```
-
-### Сборка и загрузка нового изображения
-
-```bash
-make k8s-update-image
-```
-
 ### Обслуживание
 
 - **Очистка** - удаление истёкших сессий, ограничений запросов и незавершённых файловых операций. Автоматически выполняется каждые 15 минут.
@@ -78,6 +66,60 @@ make k8s-update-image
 ```bash
 make maintenance-cleanup
 make maintenance-audit
+```
+
+## Обновление
+
+### Обновление образа
+
+1. Указать текущий и новый образы:
+
+    ```bash
+    export LIVE_IMAGE="<текущий-образ>"
+    export NEW_IMAGE="<новый-образ>"
+    ```
+
+2. Выбрать стратегию обновления:
+
+    ```bash
+    # Rolling
+    make rollout STRATEGY=rolling
+
+    # Blue/green
+    make rollout STRATEGY=blue-green ACTIVE=new
+
+    # Canary
+    make rollout STRATEGY=canary LIVE_WEIGHT=90 NEW_WEIGHT=10
+    make rollout STRATEGY=canary LIVE_WEIGHT=50 NEW_WEIGHT=50
+    make rollout STRATEGY=canary LIVE_WEIGHT=0 NEW_WEIGHT=100
+
+    # A/B (X-User-Group: beta)
+    make rollout STRATEGY=ab
+
+    # Shadow (зеркалирование запросов)
+    make rollout STRATEGY=shadow
+    ```
+
+### Откат
+
+- Для Rolling необходимо восстановить предыдущий образ:
+
+    ```bash
+    minikube kubectl -- -n fileserver rollout undo deployment/fileserver-deployment-blue
+    ```
+
+- Для остальных стратегий достаточно выполнить:
+
+    ```bash
+    make rollback
+    ```
+
+Команда возвращает весь трафик на live-версию, сбрасывает правила маршрутизации и удаляет ресурсы new-версии.
+
+### Применение новых манифестов
+
+```bash
+make deploy
 ```
 
 ## Тестирование
