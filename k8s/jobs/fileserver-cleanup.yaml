@@ -18,7 +18,7 @@ spec:
 
           containers:
           - name: cleanup
-            image: sre-f26-fileserver:local
+            image: semyonnadutkin/fileserver
             imagePullPolicy: IfNotPresent
             args:
             - cleanup

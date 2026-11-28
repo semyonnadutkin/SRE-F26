@@ -6,6 +6,6 @@ resources:
   - fileserver/
   - postgres/
   - s3/
-  - networking/ingress.yaml
+  - networking/
   - jobs/fileserver-cleanup.yaml
   - observability/

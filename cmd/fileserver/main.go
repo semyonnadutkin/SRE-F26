@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/semyonnadutkin/SRE-F26/internal/config"
 	"github.com/semyonnadutkin/SRE-F26/internal/httpapi"
 	"github.com/semyonnadutkin/SRE-F26/internal/maintenance"
@@ -20,6 +21,7 @@ import (
 
 func main() {
 	logger := newLogger(os.Stdout)
+
 	slog.SetDefault(logger)
 	if err := run(logger); err != nil {
 		logger.Error("application failed", "error", err)
@@ -76,7 +78,12 @@ func run(logger *slog.Logger) error {
 		return maintenance.Audit(adminCtx, pool, store, logger)
 	}
 
-	api := &httpapi.API{DB: pool, Store: store, Config: cfg, Log: logger}
+	api := &httpapi.API{
+		DB:     pool,
+		Store:  store,
+		Config: cfg,
+		Log:    logger,
+	}
 	go api.MonitorS3(ctx)
 
 	server := &http.Server{
@@ -90,32 +97,53 @@ func run(logger *slog.Logger) error {
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
 
-	serverErr := make(chan error, 1)
-	go func() {
-		logger.Info("starting HTTP server", "addr", server.Addr)
-		serverErr <- server.ListenAndServe()
-	}()
+	metricsMux := http.NewServeMux()
+	metricsMux.Handle("GET /metrics", promhttp.Handler())
+
+	metricsServer := &http.Server{
+		Addr:              ":9090",
+		Handler:           metricsMux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 * 1024,
+		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
+	}
+
+	servers := []*http.Server{server, metricsServer}
+	serverErr := make(chan error, len(servers))
+
+	for _, srv := range servers {
+		go func(srv *http.Server) {
+			logger.Info("starting HTTP server", "addr", srv.Addr)
+			if err := srv.ListenAndServe(); err != nil &&
+				!errors.Is(err, http.ErrServerClosed) {
+				serverErr <- fmt.Errorf("serve HTTP on %s: %w", srv.Addr, err)
+			}
+		}(srv)
+	}
+
+	var result error
 	select {
-	case err := <-serverErr:
-		if !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("serve HTTP: %w", err)
-		}
-		return nil
+	case result = <-serverErr:
 	case <-ctx.Done():
-		logger.Info("shutting down HTTP server")
+		logger.Info("shutting down HTTP servers")
 	}
 
 	// A second signal stops immediately; the first allows in-flight requests to finish.
 	stop()
+
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		_ = server.Close()
-		return fmt.Errorf("shutdown HTTP: %w", err)
+
+	for _, srv := range servers {
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			_ = srv.Close()
+			result = errors.Join(result,
+				fmt.Errorf("shutdown HTTP on %s: %w", srv.Addr, err))
+		}
 	}
-	if err := <-serverErr; !errors.Is(err, http.ErrServerClosed) {
-		return fmt.Errorf("stop HTTP: %w", err)
-	}
-	logger.Info("HTTP server stopped")
-	return nil
+
+	return result
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/minio/minio-go/v7"
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
+	"github.com/semyonnadutkin/SRE-F26/internal/buildinfo"
 	"github.com/semyonnadutkin/SRE-F26/internal/config"
 	"github.com/semyonnadutkin/SRE-F26/internal/storage"
 )
@@ -182,8 +183,16 @@ func TestByteMetricsRegistration(t *testing.T) {
 		for _, family := range families {
 			if family.GetName() == name {
 				found = true
-				if family.GetType() != dto.MetricType_COUNTER || family.GetHelp() == "" || len(family.Metric) != 1 || len(family.Metric[0].Label) != 0 {
-					t.Errorf("%s must be a counter with Help and no labels", name)
+				if family.GetType() != dto.MetricType_COUNTER ||
+					family.GetHelp() == "" ||
+					len(family.Metric) != 1 ||
+					len(family.Metric[0].Label) != 1 {
+					t.Fatalf("%s must be a counter with Help and a version label", name)
+				}
+
+				label := family.Metric[0].Label[0]
+				if label.GetName() != "version" || label.GetValue() != buildinfo.Version {
+					t.Errorf("%s has an unexpected version label: %v", name, label)
 				}
 			}
 		}

@@ -1946,6 +1946,114 @@
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "description": "Число учитываемых API-операций в секунду по версии приложения, включая успешные и неуспешные операции. Статика, health/readiness и остальные запросы без метрики операций не учитываются.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 2,
+          "noValue": "No data",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "reqps",
+          "min": 0
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 51
+      },
+      "id": 30,
+      "options": {
+        "annotations": {
+          "clustering": -1,
+          "multiLane": false
+        },
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "enableFacetedFilter": false,
+          "overflow": "ellipsis",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "13.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (version) (rate(fileserver_operations_total{job=\"fileserver-pods\",app=\"fileserver\"}[$__rate_interval]))",
+          "instant": false,
+          "interval": "15s",
+          "legendFormat": "{{version}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "RPS по версии",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
       "description": "График HTTP статус кодов возвращаемых ответов.",
       "fieldConfig": {
         "defaults": {
@@ -2001,7 +2109,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 51
+        "y": 59
       },
       "id": 17,
       "options": {
@@ -2050,7 +2158,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 60
+        "y": 68
       },
       "id": 21,
       "title": "Go Runtime",
@@ -2122,7 +2230,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 61
+        "y": 69
       },
       "id": 22,
       "options": {
@@ -2220,7 +2328,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 61
+        "y": 69
       },
       "id": 23,
       "options": {
@@ -2318,7 +2426,7 @@
         "h": 6,
         "w": 8,
         "x": 0,
-        "y": 67
+        "y": 75
       },
       "id": 24,
       "options": {
@@ -2416,7 +2524,7 @@
         "h": 6,
         "w": 8,
         "x": 8,
-        "y": 67
+        "y": 75
       },
       "id": 25,
       "options": {
@@ -2514,7 +2622,7 @@
         "h": 6,
         "w": 8,
         "x": 16,
-        "y": 67
+        "y": 75
       },
       "id": 26,
       "options": {
@@ -2612,7 +2720,7 @@
         "h": 6,
         "w": 8,
         "x": 0,
-        "y": 73
+        "y": 81
       },
       "id": 27,
       "options": {
@@ -2711,7 +2819,7 @@
         "h": 6,
         "w": 8,
         "x": 8,
-        "y": 73
+        "y": 81
       },
       "id": 28,
       "options": {
@@ -2811,7 +2919,7 @@
         "h": 6,
         "w": 8,
         "x": 16,
-        "y": 73
+        "y": 81
       },
       "id": 29,
       "options": {

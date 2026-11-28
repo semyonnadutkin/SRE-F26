@@ -20,7 +20,7 @@ import uuid
 PUBLIC_PATHS = (
     "/", "/index.html", "/app.js", "/style.css", "/favicon.svg",
     "/403.html", "/403.css", "/404.html", "/404.css",
-    "/healthz", "/readyz", "/metrics",
+    "/healthz", "/readyz",
 )
 
 
@@ -153,7 +153,7 @@ class Prober:
                 pass
         for path in PUBLIC_PATHS:
             try:
-                self.request(opener, "GET", path, expected=(200, 403) if path == "/metrics" else 200)
+                self.request(opener, "GET", path)
             except ProbeError:
                 pass
         # Exercise the API and static fallback routes as well.

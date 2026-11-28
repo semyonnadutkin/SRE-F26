@@ -3,6 +3,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
+ENVOY_GATEWAY_VERSION="${ENVOY_GATEWAY_VERSION:-v1.10.0}"
 
 function err_not_found()
 {
@@ -27,31 +28,15 @@ fi
 # Start the cluster
 minikube start --driver=docker --ports=127.0.0.1:80:80
 
-# Add an ingress
-minikube addons enable ingress
+# Add Envoy Gateway API
+minikube kubectl -- apply --server-side -f \
+  "https://github.com/envoyproxy/gateway/releases/download/${ENVOY_GATEWAY_VERSION}/install.yaml"
 
-# Allow snippet annotations
-minikube kubectl -- -n ingress-nginx patch configmap ingress-nginx-controller \
-    --type=merge \
-    -p '{
-      "data": {
-        "allow-snippet-annotations": "true",
-        "annotations-risk-level": "Critical"
-      }
-    }'
-
-# Restart the controller with the updated configuration
-minikube kubectl -- -n ingress-nginx rollout restart \
-    deployment/ingress-nginx-controller
-
-minikube kubectl -- -n ingress-nginx rollout status \
-    deployment/ingress-nginx-controller \
-    --timeout=300s
-
-docker build -t sre-f26-fileserver:local .
-minikube image load sre-f26-fileserver:local
+minikube kubectl -- wait --timeout=5m \
+  -n envoy-gateway-system deployment/envoy-gateway \
+  --for=condition=Available
 
 
 # Initialize and deploy
-make k8s-bootstrap
-make k8s-deploy
+make bootstrap
+make deploy
